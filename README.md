@@ -1,6 +1,6 @@
 # E621 HUD (Fabric 1.21.10 fork)
 
-A GitHub-ready fork of the original Meteor e621 HUD addon, updated for **Minecraft 1.21.10**, **Fabric**, **Java 21**, and modern Meteor builds.
+A fork of the original Meteor e621 HUD addon, updated for **Minecraft 1.21.10**, **Fabric**, **Java 21**, and modern Meteor builds.
 
 ## What changed
 
@@ -64,9 +64,3 @@ To use it:
 - `manual-refresh`: refreshes immediately when toggled
 - `scale-mode`: `Stretch` or `Fit`
 - `show-status-text`: shows loading/error status
-
-## Project status
-
-This fork is prepared for publishing to GitHub as source.
-
-Before making it public, review the code and the content sources it fetches to make sure they match your intended use and platform rules.
