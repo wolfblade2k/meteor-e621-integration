@@ -3,23 +3,20 @@ package anticope.esixtwoone;
 import com.mojang.logging.LogUtils;
 import meteordevelopment.meteorclient.addons.GithubRepo;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
-
 import meteordevelopment.meteorclient.systems.hud.Hud;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 
-import net.fabricmc.loader.api.FabricLoader;
-
 public class E621Hud extends MeteorAddon {
-	public static final Logger LOG = LogUtils.getLogger();
+    public static final Logger LOG = LogUtils.getLogger();
 
-	@Override
-	public void onInitialize() {
-		LOG.info("Initializing E621");
+    @Override
+    public void onInitialize() {
+        LOG.info("Initializing E621 HUD addon");
 
-		// HUD
         Hud hud = Hud.get();
         hud.register(ImageHUD.INFO);
-	}
+    }
 
     @Override
     public String getPackage() {
@@ -38,12 +35,13 @@ public class E621Hud extends MeteorAddon {
 
     @Override
     public String getCommit() {
-        String commit = FabricLoader
-            .getInstance()
+        return FabricLoader.getInstance()
             .getModContainer("e621-hud")
-            .get().getMetadata()
-            .getCustomValue("github:sha")
-            .getAsString();
-        return commit.isEmpty() ? null : commit.trim();
+            .flatMap(mod -> mod.getMetadata().containsCustomValue("github:sha")
+                ? java.util.Optional.ofNullable(mod.getMetadata().getCustomValue("github:sha"))
+                : java.util.Optional.empty())
+            .map(value -> value.getAsString().trim())
+            .filter(commit -> !commit.isEmpty())
+            .orElse(null);
     }
 }

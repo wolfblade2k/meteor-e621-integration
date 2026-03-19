@@ -1,20 +1,72 @@
-# E621 hud element
+# E621 HUD (Fabric 1.21.10 fork)
 
-<div align="center">
-  <a href="https://discord.gg/9mrRPGKYU3"><img src="https://invidget.switchblade.xyz/9mrRPGKYU3"></a>
-</div>
+A GitHub-ready fork of the original Meteor e621 HUD addon, updated for **Minecraft 1.21.10**, **Fabric**, **Java 21**, and modern Meteor builds.
 
-<hr />
+## What changed
 
-<img src="https://user-images.githubusercontent.com/18114966/153167032-9180f20f-d07e-459b-a51d-1d17c87fe028.png">
+- Ported from the older 1.19-era project layout to a 1.21.10 Fabric setup.
+- Fixed Yarn mappings for 1.21.10.
+- Updated texture creation for modern Minecraft/Fabric APIs.
+- Replaced the old Meteor `GL` render path with `HudRenderer.texture(...)`.
+- Added safer image loading state handling.
+- Added `blacklist` and `manual-refresh` settings.
+- Added aspect-ratio-aware `Fit` rendering mode.
 
-<hr />
+## Requirements
 
-<a href="https://github.com/AntiCope/meteor-e621-integration/releases/tag/latest-1.18">
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2Csaj7qL5xw4PUQVUL8ig8adN8wUtHIyyPNO3jHq4ZPQrInpoNfK3-5bpCc6y4Qk0tw&usqp=CAU" />
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhF3jjLg6ZcMHViwfPKRj_BfMFkDCP59YrcpzZBM5XbGuZ2Q7RyDJfoMoC5S_ckBRX1g&usqp=CAU" />
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_GlNQ2QzowFoex_SuVlqpKPyYsXwN1oldZg&usqp=CAU" />
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScPp03sqFuOjFnK47izCeppMQ7Z61vJq1EXA&usqp=CAU" />
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoaW7cYo8gjF2up_6C-bi-FJ_aIKbB0QKrtaqI-58w_MpIfeh5Ip5Su14R-6WjHLBmWe4&usqp=CAU" />
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7NVHK3j_-0WrIpFYgy2nN1jldkR48YnTxcGTeQrCHK-w69ZoLaXGJfhiFS3nws__K1Q&usqp=CAU" />
-</a>
+- Java 21
+- Minecraft 1.21.10
+- Fabric Loader
+- A compatible Meteor client build for 1.21.10
+
+## Build
+
+### Windows
+
+```bat
+gradlew.bat build
+```
+
+### Linux / macOS
+
+```bash
+./gradlew build
+```
+
+Built jars will be in:
+
+```text
+build/libs
+```
+
+Use the jar that does **not** end with `-sources.jar`.
+
+## Development notes
+
+- Main addon entrypoint: `anticope.esixtwoone.E621Hud`
+- HUD element: `anticope.esixtwoone.ImageHUD`
+- Mod id: `e621-hud`
+
+## Meteor usage
+
+This addon registers a **HUD element**, not a normal Meteor module.
+
+To use it:
+
+1. Open Meteor
+2. Open the HUD editor
+3. Add `e621-image`
+4. Configure tags / blacklist / refresh settings
+
+## Settings added in this fork
+
+- `blacklist`: excludes tags by prepending `-tag`
+- `manual-refresh`: refreshes immediately when toggled
+- `scale-mode`: `Stretch` or `Fit`
+- `show-status-text`: shows loading/error status
+
+## Project status
+
+This fork is prepared for publishing to GitHub as source.
+
+Before making it public, review the code and the content sources it fetches to make sure they match your intended use and platform rules.

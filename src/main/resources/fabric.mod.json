@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "e621-hud",
   "version": "${version}",
-  "name": "E621 hud",
-  "description": "An addon template for the Meteor addons.",
+  "name": "E621 HUD",
+  "description": "Meteor HUD element that fetches images from configured booru sources.",
   "authors": [
     "AntiCope"
   ],
   "contact": {
-    "repo": "https://github.com/MeteorDevelopment/meteor-addon-template"
+    "sources": "https://github.com/AntiCope/meteor-e621-integration"
   },
   "icon": "assets/e621/icon.png",
   "environment": "client",
@@ -19,11 +19,11 @@
   },
   "custom": {
     "meteor-client:color": "247,195,164",
-    "github:sha": "@gh_hash@"
+    "github:sha": "${gh_hash}"
   },
   "depends": {
-    "java": ">=17",
-    "minecraft": ">=@mc_version@",
+    "java": ">=21",
+    "minecraft": "${mc_version}",
     "meteor-client": "*"
   }
 }

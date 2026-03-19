@@ -1,9 +1,10 @@
 package anticope.esixtwoone;
 
+import anticope.esixtwoone.sources.Source;
+import anticope.esixtwoone.sources.Source.Size;
+import anticope.esixtwoone.sources.Source.SourceType;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.renderer.Renderer2D;
-import meteordevelopment.meteorclient.renderer.GL;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
@@ -16,33 +17,22 @@ import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
 import meteordevelopment.meteorclient.utils.network.Http;
 import meteordevelopment.orbit.EventHandler;
-
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
 
-import anticope.esixtwoone.sources.Source;
-import anticope.esixtwoone.sources.Source.Size;
-import anticope.esixtwoone.sources.Source.SourceType;
-
-import static baritone.api.utils.Helper.mc;
 import static meteordevelopment.meteorclient.utils.Utils.WHITE;
 
 public class ImageHUD extends HudElement {
-    public static final HudElementInfo<ImageHUD> INFO = new HudElementInfo<>(Hud.GROUP, "e621-image", "sex", ImageHUD::create);
-
-    private boolean locked = false;
-    private boolean empty = true;
-    private int ticks = 0;
-    private Source source;
-
-    private static final Identifier TEXID = new Identifier("e621", "tex");
+    public static final HudElementInfo<ImageHUD> INFO = new HudElementInfo<>(Hud.GROUP, "e621-image", "Displays an image from the configured booru source.", ImageHUD::create);
+    private static final Identifier TEXID = Identifier.of("e621", "tex");
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<Double> imgWidth = sgGeneral.add(new DoubleSetting.Builder()
         .name("width")
-        .description("The scale of the image.")
+        .description("The width of the image.")
         .defaultValue(100)
         .min(10)
         .sliderRange(70, 1000)
@@ -52,7 +42,7 @@ public class ImageHUD extends HudElement {
 
     private final Setting<Double> imgHeight = sgGeneral.add(new DoubleSetting.Builder()
         .name("height")
-        .description("The scale of the image.")
+        .description("The height of the image.")
         .defaultValue(100)
         .min(10)
         .sliderRange(70, 1000)
@@ -62,23 +52,23 @@ public class ImageHUD extends HudElement {
 
     private final Setting<String> tags = sgGeneral.add(new StringSetting.Builder()
         .name("tags")
-        .description("Tags")
+        .description("Search tags passed to the selected image source.")
         .defaultValue("femboy")
-        .onChanged((v) -> updateSource())
+        .onChanged(v -> updateSource())
         .build()
     );
 
     private final Setting<Size> size = sgGeneral.add(new EnumSetting.Builder<Size>()
         .name("size")
-        .description("Size mode.")
+        .description("Returned image size.")
         .defaultValue(Size.preview)
-        .onChanged((v) -> updateSource())
+        .onChanged(v -> updateSource())
         .build()
     );
 
     private final Setting<SourceType> sourceType = sgGeneral.add(new EnumSetting.Builder<SourceType>()
         .name("source")
-        .description("Source Type.")
+        .description("Image source.")
         .defaultValue(SourceType.e621)
         .onChanged(v -> updateSource())
         .build()
@@ -86,7 +76,7 @@ public class ImageHUD extends HudElement {
 
     private final Setting<Integer> refreshRate = sgGeneral.add(new IntSetting.Builder()
         .name("refresh-rate")
-        .description("How often to change (ticks).")
+        .description("How often to refresh the image, in ticks.")
         .defaultValue(1200)
         .max(3000)
         .min(20)
@@ -94,9 +84,15 @@ public class ImageHUD extends HudElement {
         .build()
     );
 
+    private volatile boolean locked;
+    private boolean empty = true;
+    private int ticks;
+    private Source source;
+
     public ImageHUD() {
         super(INFO);
         updateSource();
+        updateSize();
         MeteorClient.EVENT_BUS.subscribe(this);
     }
 
@@ -111,26 +107,23 @@ public class ImageHUD extends HudElement {
     }
 
     @EventHandler
-    public void onTick(TickEvent.Post event) {
-        ticks ++;
+    private void onTick(TickEvent.Post event) {
+        ticks++;
         if (ticks >= refreshRate.get()) {
             ticks = 0;
             loadImage();
         }
     }
 
-    @Override
-    public void render(HudRenderer renderer) {
-        if (empty) {
-            loadImage();
-            return;
-        }
-
-        GL.bindTexture(TEXID);
-        Renderer2D.TEXTURE.begin();
-        Renderer2D.TEXTURE.texQuad(x, y, imgWidth.get(), imgHeight.get(), WHITE);
-        Renderer2D.TEXTURE.render(null);
+   @Override
+	public void render(HudRenderer renderer) {
+    if (empty) {
+        loadImage();
+        return;
     }
+
+    renderer.texture(TEXID, x, y, imgWidth.get(), imgHeight.get(), WHITE);
+}
 
     private void updateSize() {
         setSize(imgWidth.get(), imgHeight.get());
@@ -138,30 +131,35 @@ public class ImageHUD extends HudElement {
 
     private void updateSource() {
         source = Source.getSource(sourceType.get());
-        source.reset();
+        if (source != null) source.reset();
         empty = true;
     }
 
     private void loadImage() {
-        if (locked || source == null)
-            return;
-        new Thread(() -> {
+        if (locked || source == null) return;
+
+        locked = true;
+        Thread thread = new Thread(() -> {
             try {
-                locked = true;
                 String url = source.getRandomImage(tags.get(), size.get());
-                if (url == null) {
-                    locked = false;
-                    return;
-                }
-                E621Hud.LOG.info(url);
-                var img = NativeImage.read(Http.get(url).sendInputStream());
-                mc.getTextureManager().registerTexture(TEXID, new NativeImageBackedTexture(img));
-                empty = false;
+                if (url == null || url.isBlank()) return;
+
+                E621Hud.LOG.info("Loading image from {}", url);
+                NativeImage image = NativeImage.read(Http.get(url).sendInputStream());
+                MinecraftClient.getInstance().execute(() -> {
+                    MinecraftClient.getInstance().getTextureManager().registerTexture(
+    TEXID,
+    new NativeImageBackedTexture(() -> TEXID.toString(), image)
+);
+                    empty = false;
+                });
             } catch (Exception ex) {
                 E621Hud.LOG.error("Failed to render the image.", ex);
+            } finally {
+                locked = false;
             }
-            locked = false;
-        }).start();
-        updateSize();
+        }, "e621-image-loader");
+        thread.setDaemon(true);
+        thread.start();
     }
 }
